@@ -52,6 +52,7 @@ fun BuilderHome() {
     var backendUserId by remember { mutableStateOf("") }
     var backendStatus by remember { mutableStateOf("Not signed in") }
     var backendBusy by remember { mutableStateOf(false) }
+    val cloudProjects = remember { mutableStateListOf<String>() }
     val validPackage = packageName.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+"))
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Page, surface = Color(0xFF25283A))) {
@@ -233,6 +234,33 @@ fun BuilderHome() {
                                         } catch (e: Exception) { activity.runOnUiThread { backendStatus = "Save failed: " + (e.message ?: "Network error"); backendBusy = false } }
                                     }.start()
                                 }, modifier = Modifier.fillMaxWidth()) { Text(if (backendBusy) "Please wait..." else "Save current project to cloud") }
+                                OutlinedButton(enabled = !backendBusy && backendToken.isNotBlank(), onClick = {
+                                    backendBusy = true
+                                    Thread {
+                                        try {
+                                            val rows = supabaseGetProjects(backendToken)
+                                            activity.runOnUiThread {
+                                                cloudProjects.clear()
+                                                for (i in 0 until rows.length()) {
+                                                    val row = rows.getJSONObject(i)
+                                                    cloudProjects.add(row.optString("name") + "  •  " + row.optString("package_name"))
+                                                }
+                                                backendStatus = "Cloud projects loaded: " + cloudProjects.size
+                                                backendBusy = false
+                                            }
+                                        } catch (e: Exception) { activity.runOnUiThread { backendStatus = "Load failed: " + (e.message ?: "Network error"); backendBusy = false } }
+                                    }.start()
+                                }, modifier = Modifier.fillMaxWidth()) { Text("Load my cloud projects") }
+                                cloudProjects.forEach { project ->
+                                    Text("☁  $project", color = Color.White, fontSize = 13.sp)
+                                }
+                                OutlinedButton(enabled = backendToken.isNotBlank(), onClick = {
+                                    backendToken = ""
+                                    backendUserId = ""
+                                    cloudProjects.clear()
+                                    backendPassword = ""
+                                    backendStatus = "Signed out"
+                                }, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
                                 Text("Supabase URL configured. Password sirf sign-in request ke liye use hota hai; app me store nahi hota.", color = Color.Gray, fontSize = 11.sp)
                             }
                         }
@@ -308,4 +336,22 @@ private fun supabaseRequest(method: String, path: String, body: org.json.JSONObj
     connection.disconnect()
     if (code !in 200..299) throw Exception("HTTP $code: " + response.take(240))
     return if (response.isBlank()) org.json.JSONObject() else org.json.JSONObject(response)
+}
+
+
+private fun supabaseGetProjects(accessToken: String): org.json.JSONArray {
+    val url = SUPABASE_URL + "/rest/v1/projects?select=id,name,package_name,template,created_at&order=created_at.desc"
+    val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+    connection.requestMethod = "GET"
+    connection.connectTimeout = 15000
+    connection.readTimeout = 15000
+    connection.setRequestProperty("apikey", SUPABASE_KEY)
+    connection.setRequestProperty("Authorization", "Bearer " + accessToken)
+    connection.setRequestProperty("Accept", "application/json")
+    val code = connection.responseCode
+    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+    val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+    connection.disconnect()
+    if (code !in 200..299) throw Exception("HTTP $code: " + response.take(240))
+    return org.json.JSONArray(response)
 }
