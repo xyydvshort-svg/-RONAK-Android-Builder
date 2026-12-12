@@ -151,7 +151,14 @@ fun BuilderHome() {
                                 }
                             }
                         }
-                        Text("Note: This is an in-app visual preview. Exporting this layout into a compiled Android app is a later build feature.", color = Color.LightGray, fontSize = 12.sp)
+                        Button(onClick = {
+                            sourceCode = makeDesignerCode(appName, packageName, components.toList())
+                            generated = true
+                            tab = 2
+                        }, modifier = Modifier.fillMaxWidth(), enabled = validPackage) {
+                            Text("Generate Kotlin from this design")
+                        }
+                        Text("Creates editable Compose source code from the component list.", color = Color.LightGray, fontSize = 12.sp)
                     }
                     2 -> {
                         Text("KOTLIN CODE EDITOR", color = Accent, fontWeight = FontWeight.Bold)
@@ -354,4 +361,32 @@ private fun supabaseGetProjects(accessToken: String): org.json.JSONArray {
     connection.disconnect()
     if (code !in 200..299) throw Exception("HTTP $code: " + response.take(240))
     return org.json.JSONArray(response)
+}
+
+
+private fun makeDesignerCode(appName: String, packageName: String, components: List<String>): String {
+    val screen = appName.replace(Regex("[^A-Za-z0-9]"), "").ifBlank { "MyApp" } + "Screen"
+    val body = components.joinToString("\n            ") { item ->
+        when (item) {
+            "App Title" -> "Text(\"$appName\", style = MaterialTheme.typography.headlineMedium)"
+            "Welcome Text" -> "Text(\"Welcome to $appName!\")"
+            "Primary Button", "Button" -> "Button(onClick = { }) { Text(\"Continue\") }"
+            "Image" -> "Box(Modifier.fillMaxWidth().height(120.dp).background(Color.LightGray), contentAlignment = Alignment.Center) { Text(\"Add image resource\") }"
+            "Card" -> "Card(Modifier.fillMaxWidth()) { Text(\"Card content\", Modifier.padding(16.dp)) }"
+            else -> "Text(\"Component\")"
+        }
+    }
+    return "package $packageName\n\n" +
+        "import androidx.compose.foundation.background\n" +
+        "import androidx.compose.foundation.layout.*\n" +
+        "import androidx.compose.material3.*\n" +
+        "import androidx.compose.runtime.Composable\n" +
+        "import androidx.compose.ui.Alignment\n" +
+        "import androidx.compose.ui.Modifier\n" +
+        "import androidx.compose.ui.graphics.Color\n" +
+        "import androidx.compose.ui.unit.dp\n\n" +
+        "@Composable\nfun $screen() {\n" +
+        "    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {\n" +
+        "            $body\n" +
+        "    }\n}\n"
 }
