@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,6 +32,7 @@ private val styles = listOf("Flat Cartoon", "Classic Stickman", "Paper Cutout", 
 
 @Composable
 fun StoryClipApp() {
+    val context = LocalContext.current
     var tab by remember { mutableStateOf("Home") }
     var theme by remember { mutableStateOf("Cyberpunk") }
     var story by remember { mutableStateOf("") }
@@ -40,6 +42,7 @@ fun StoryClipApp() {
     var aspect by remember { mutableStateOf("9:16") }
     var scenes by remember { mutableStateOf(listOf<String>()) }
     var status by remember { mutableStateOf("AI providers not connected") }
+    var savedProjects by remember { mutableStateOf(LocalProjectStore.load(context)) }
     val dark = theme != "White"
     val bg = if (dark) Color(0xFF080B16) else Color(0xFFF5F7FB)
     val panel = if (dark) Color(0xFF141A2B) else Color.White
@@ -76,6 +79,13 @@ fun StoryClipApp() {
                                 status = if (scenes.isEmpty()) "पहले कहानी लिखें" else "Local scene split ready — AI story service is not connected"
                             }, modifier = Modifier.fillMaxWidth()) { Text("Create scenes from story") }
                             Text("AI Story Writer: Not connected · Scene splitting works on-device", color = fg.copy(alpha = .65f), fontSize = 12.sp)
+                            OutlinedButton(onClick = {
+                                if (story.isBlank()) status = "पहले कहानी लिखें" else {
+                                    LocalProjectStore.save(context, story, scenes, selectedStyle, voice, aspect)
+                                    savedProjects = LocalProjectStore.load(context)
+                                    status = "Draft इस फोन में सेव हो गया"
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Save project on this phone") }
                         } }
                         item { SectionCard(panel, fg, "2 · Visual art style") {
                             styles.chunked(2).forEach { pair ->
@@ -123,11 +133,23 @@ fun StoryClipApp() {
                         }
                         Text("Connect providers through a secure backend. Never paste secret API keys into the Android app.", color = fg.copy(alpha = .7f), fontSize = 12.sp)
                     } }
-                    else -> item { SectionCard(panel, fg, "Video library") {
-                        Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(36.dp))
-                        Text("No exported videos yet", color = fg, fontWeight = FontWeight.SemiBold)
-                        Text("Video rendering, cloud sync, MP4 download and sharing will appear here after the media backend is connected.", color = fg.copy(alpha = .7f), fontSize = 12.sp)
-                    } }
+                    else -> {
+                        item { SectionCard(panel, fg, "Saved projects on this phone") {
+                            if (savedProjects.isEmpty()) Text("No saved projects yet. Create a story and tap Save project.", color = fg.copy(alpha = .7f), fontSize = 13.sp)
+                            savedProjects.forEachIndexed { index, title ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(title, color = fg, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                                    TextButton(onClick = { LocalProjectStore.delete(context, index); savedProjects = LocalProjectStore.load(context) }) { Text("Delete") }
+                                }
+                                HorizontalDivider(color = fg.copy(alpha = .1f))
+                            }
+                        } }
+                        item { SectionCard(panel, fg, "Video exports") {
+                            Icon(Icons.Default.Movie, null, tint = accent, modifier = Modifier.size(36.dp))
+                            Text("No exported videos yet", color = fg, fontWeight = FontWeight.SemiBold)
+                            Text("MP4 rendering, cloud sync, download and sharing are not connected yet. Saved story drafts are stored locally on this phone.", color = fg.copy(alpha = .7f), fontSize = 12.sp)
+                        } }
+                    }
                 }
                 item { Spacer(Modifier.height(24.dp)) }
             }
@@ -142,5 +164,31 @@ private fun SectionCard(panel: Color, fg: Color, title: String, content: @Compos
             Text(title, color = fg, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             content()
         }
+    }
+}
+
+
+private object LocalProjectStore {
+    private const val PREFS = "ronxk_local_projects"
+    private const val KEY = "titles"
+
+    fun load(context: android.content.Context): List<String> =
+        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            .getString(KEY, "")!!.split("\n").filter { it.isNotBlank() }
+
+    fun save(context: android.content.Context, story: String, scenes: List<String>, style: String, voice: String, aspect: String) {
+        val title = story.trim().replace(Regex("\\s+"), " ").take(48)
+        val old = load(context)
+        val details = "$title · ${scenes.size} scenes · $style · $voice · $aspect"
+        val updated = (listOf(details) + old).distinct().take(50)
+        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit()
+            .putString(KEY, updated.joinToString("\n")).apply()
+    }
+
+    fun delete(context: android.content.Context, index: Int) {
+        val updated = load(context).toMutableList()
+        if (index in updated.indices) updated.removeAt(index)
+        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit()
+            .putString(KEY, updated.joinToString("\n")).apply()
     }
 }
