@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -194,7 +195,7 @@ fun BuilderHome() {
                                 Text("SUPABASE BACKEND", color = Accent, fontWeight = FontWeight.Bold)
                                 Text("Account login aur cloud project save", color = Color.LightGray)
                                 OutlinedTextField(backendEmail, { backendEmail = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                                OutlinedTextField(backendPassword, { backendPassword = it }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                OutlinedTextField(backendPassword, { backendPassword = it }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation())
                                 Text(backendStatus, color = Color.LightGray, fontSize = 12.sp)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(enabled = !backendBusy && backendEmail.isNotBlank() && backendPassword.length >= 6, onClick = {
