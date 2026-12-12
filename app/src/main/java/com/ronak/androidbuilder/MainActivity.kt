@@ -4,6 +4,9 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -47,6 +50,19 @@ fun BuilderHome() {
     val components = remember { mutableStateListOf("App Title", "Welcome Text", "Primary Button") }
     val clipboard = LocalClipboardManager.current
     val activity = LocalContext.current as ComponentActivity
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/x-kotlin")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                activity.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(sourceCode) }
+                    ?: throw Exception("File save nahi ho paya")
+                Toast.makeText(activity, "Kotlin file saved successfully", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(activity, "Export failed: " + e.message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     var backendEmail by remember { mutableStateOf("") }
     var backendPassword by remember { mutableStateOf("") }
     var backendToken by remember { mutableStateOf("") }
@@ -187,6 +203,14 @@ fun BuilderHome() {
                             minLines = 12,
                             label = { Text("MainActivity.kt") }
                         )
+                        Button(
+                            onClick = {
+                                val fileName = appName.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "MainActivity" } + ".kt"
+                                exportLauncher.launch(fileName)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = sourceCode.isNotBlank()
+                        ) { Text("Export Kotlin .kt file") }
                         Button(onClick = { clipboard.setText(AnnotatedString(sourceCode)) }, modifier = Modifier.fillMaxWidth(), enabled = sourceCode.isNotBlank()) { Text("Copy Kotlin code") }
                         OutlinedButton(onClick = { sourceCode = makeStarterCode(appName, packageName, template); generated = true }, modifier = Modifier.fillMaxWidth(), enabled = validPackage) { Text("Regenerate starter code") }
                         if (!generated && sourceCode.isBlank()) Text("Home tab se project details bharo aur Generate dabao.", color = Color.LightGray)
