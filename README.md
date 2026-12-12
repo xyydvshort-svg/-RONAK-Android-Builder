@@ -1,19 +1,23 @@
 # RONAK Android Builder
 
-A free, open-source Android app-builder starter project.
+A mobile-first Android app-builder starter project built with Kotlin and Jetpack Compose.
 
-## Included in this first version
-- Native Android app using Kotlin and Jetpack Compose.
-- Basic project setup screen with app name, package name and template selection.
-- GitHub Actions workflow to compile a debug APK and publish it as a downloadable artifact.
+## Working in the current app
+- Native Android Builder app with Home, Designer, Code, Assets and Tools sections.
+- Project name and package-name fields with package validation.
+- Starter templates: Empty Activity, Basic Compose App, Login Screen, Profile Screen and WebView Starter code.
+- Editable Kotlin starter-code area and copy-to-clipboard action.
+- Visual layout preview with Text, Button, Image placeholder and Card components.
+- Add/remove preview components, switch preview theme, and switch Home/Login/Profile preview tabs.
+- GitHub Actions workflow builds a debug APK in the cloud and uploads it as an artifact.
 
 ## Build an APK
-1. Open the **Actions** tab in this repository.
-2. Select **Build Android APK** and run it on the `main` branch.
-3. Wait for the workflow to finish.
-4. Download **RONAK-Android-Builder-debug-apk** from the run's Artifacts section.
+1. Open the repository Actions tab.
+2. Select **Build Android APK**.
+3. Run the workflow on the `main` branch, or wait for a push-triggered run.
+4. Download the `RONAK-Android-Builder-debug-apk` artifact.
 
-A push to `main` also starts the build workflow.
+## Important limitations
+The visual designer currently creates an in-app preview; it does not yet convert its components into a complete Android project. The app does not yet compile arbitrary projects on-device. AI generation needs an AI service/API; Firebase, database, asset importing, signing, AAB export, emulator, testing and publishing integrations are future work. Do not treat placeholder or roadmap entries as working features.
 
-## Important
-This is a starter version, not yet a full on-device IDE. Compilation happens on GitHub Actions. The free GitHub plan has usage limits.
+Compilation currently happens on GitHub Actions. Free GitHub usage limits may apply.
