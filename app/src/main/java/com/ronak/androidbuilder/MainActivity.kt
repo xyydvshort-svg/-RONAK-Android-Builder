@@ -22,8 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Accent = Color(0xFF7567FF)
-private val Page = Color(0xFF101426)
+private val Accent = Color(0xFFE21B2D)
+private val Page = Color(0xFF080808)
 private const val SUPABASE_URL = "https://rhjqpxethjjtvejychfc.supabase.co"
 private const val SUPABASE_KEY = "sb_publishable_8faVkou-4hrFE1L2-dujWQ_dolui9mA"
 
@@ -76,8 +76,24 @@ fun BuilderHome() {
                 Modifier.padding(insets).fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text("RONAK", color = Accent, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                Text("Android Builder", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Card(
+                    modifier = Modifier.fillMaxWidth().height(190.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF171010))
+                ) {
+                    Box(Modifier.fillMaxSize().background(
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(Color(0xFF3A080D), Color(0xFF090909), Color.Black)
+                        )
+                    ), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("♛", color = Color(0xFFFFC928), fontSize = 42.sp)
+                            Text("BADSHAH", color = Color(0xFFFF2638), fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                            Text("RONAK ANDROID BUILDER", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        }
+                    }
+                }
+                Text("RONAK ANDROID BUILDER", color = Accent, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 when (tab) {
                     0 -> {
                         Text("Build your Android app from your phone.", color = Color.LightGray)
