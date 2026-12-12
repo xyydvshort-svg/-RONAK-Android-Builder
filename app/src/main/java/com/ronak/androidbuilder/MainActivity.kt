@@ -1,6 +1,7 @@
 package com.ronak.androidbuilder
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,6 +23,8 @@ import androidx.compose.ui.unit.sp
 
 private val Accent = Color(0xFF7567FF)
 private val Page = Color(0xFF101426)
+private const val SUPABASE_URL = "https://rhjqpxethjjtvejychfc.supabase.co"
+private const val SUPABASE_KEY = "sb_publishable_8faVkou-4hrFE1L2-dujWQ_dolui9mA"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,6 +45,13 @@ fun BuilderHome() {
     var selectedScreen by remember { mutableStateOf("Home") }
     val components = remember { mutableStateListOf("App Title", "Welcome Text", "Primary Button") }
     val clipboard = LocalClipboardManager.current
+    val activity = LocalContext.current as ComponentActivity
+    var backendEmail by remember { mutableStateOf("") }
+    var backendPassword by remember { mutableStateOf("") }
+    var backendToken by remember { mutableStateOf("") }
+    var backendUserId by remember { mutableStateOf("") }
+    var backendStatus by remember { mutableStateOf("Not signed in") }
+    var backendBusy by remember { mutableStateOf(false) }
     val validPackage = packageName.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+"))
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Page, surface = Color(0xFF25283A))) {
@@ -170,11 +181,66 @@ fun BuilderHome() {
                     }
                     else -> {
                         Text("DEVELOPER TOOLS", color = Accent, fontWeight = FontWeight.Bold)
+                        Card {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("SUPABASE BACKEND", color = Accent, fontWeight = FontWeight.Bold)
+                                Text("Account login aur cloud project save", color = Color.LightGray)
+                                OutlinedTextField(backendEmail, { backendEmail = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                OutlinedTextField(backendPassword, { backendPassword = it }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                Text(backendStatus, color = Color.LightGray, fontSize = 12.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(enabled = !backendBusy && backendEmail.isNotBlank() && backendPassword.length >= 6, onClick = {
+                                        backendBusy = true
+                                        Thread {
+                                            try {
+                                                val result = supabaseRequest("POST", "/auth/v1/signup", org.json.JSONObject().put("email", backendEmail).put("password", backendPassword), null)
+                                                val token = result.optString("access_token")
+                                                val user = result.optJSONObject("user")
+                                                activity.runOnUiThread {
+                                                    backendToken = token
+                                                    backendUserId = user?.optString("id").orEmpty()
+                                                    backendStatus = if (token.isNotBlank()) "Account created and signed in" else "Account created. Email verify karo, phir Sign in karo."
+                                                    backendBusy = false
+                                                }
+                                            } catch (e: Exception) { activity.runOnUiThread { backendStatus = "Sign up failed: " + (e.message ?: "Network error"); backendBusy = false } }
+                                        }.start()
+                                    }) { Text("Sign up") }
+                                    OutlinedButton(enabled = !backendBusy && backendEmail.isNotBlank() && backendPassword.length >= 6, onClick = {
+                                        backendBusy = true
+                                        Thread {
+                                            try {
+                                                val result = supabaseRequest("POST", "/auth/v1/token?grant_type=password", org.json.JSONObject().put("email", backendEmail).put("password", backendPassword), null)
+                                                val token = result.optString("access_token")
+                                                val user = result.optJSONObject("user")
+                                                if (token.isBlank() || user == null) throw Exception("Email verification ya login details check karo")
+                                                activity.runOnUiThread {
+                                                    backendToken = token
+                                                    backendUserId = user.optString("id")
+                                                    backendStatus = "Signed in: " + backendEmail
+                                                    backendBusy = false
+                                                }
+                                            } catch (e: Exception) { activity.runOnUiThread { backendStatus = "Sign in failed: " + (e.message ?: "Network error"); backendBusy = false } }
+                                        }.start()
+                                    }) { Text("Sign in") }
+                                }
+                                Button(enabled = !backendBusy && backendToken.isNotBlank() && backendUserId.isNotBlank(), onClick = {
+                                    backendBusy = true
+                                    Thread {
+                                        try {
+                                            val body = org.json.JSONObject().put("owner_id", backendUserId).put("name", appName).put("package_name", packageName).put("template", template).put("project_data", org.json.JSONObject().put("source_code", sourceCode))
+                                            supabaseRequest("POST", "/rest/v1/projects", body, backendToken)
+                                            activity.runOnUiThread { backendStatus = "Project cloud database me save ho gaya"; backendBusy = false }
+                                        } catch (e: Exception) { activity.runOnUiThread { backendStatus = "Save failed: " + (e.message ?: "Network error"); backendBusy = false } }
+                                    }.start()
+                                }, modifier = Modifier.fillMaxWidth()) { Text(if (backendBusy) "Please wait..." else "Save current project to cloud") }
+                                Text("Supabase URL configured. Password sirf sign-in request ke liye use hota hai; app me store nahi hota.", color = Color.Gray, fontSize = 11.sp)
+                            }
+                        }
                         listOf(
-                            "APK Build — GitHub Actions workflow",
+                            "APK Build — GitHub Actions cloud build",
                             "Project ZIP export — planned",
-                            "AI App Generator — requires an AI service/API",
-                            "Firebase & Database — planned",
+                            "AI App Generator — requires a server-side AI provider",
+                            "Cloud database — Supabase connection added",
                             "API Connector — planned",
                             "App Testing & Error Analyzer — planned",
                             "Signing & AAB Export — planned",
@@ -222,4 +288,24 @@ fun $screenName() {
     }
 }
 """
+}
+
+
+private fun supabaseRequest(method: String, path: String, body: org.json.JSONObject, accessToken: String?): org.json.JSONObject {
+    val connection = java.net.URL(SUPABASE_URL + path).openConnection() as java.net.HttpURLConnection
+    connection.requestMethod = method
+    connection.connectTimeout = 15000
+    connection.readTimeout = 15000
+    connection.setRequestProperty("apikey", SUPABASE_KEY)
+    connection.setRequestProperty("Content-Type", "application/json")
+    if (!accessToken.isNullOrBlank()) connection.setRequestProperty("Authorization", "Bearer " + accessToken)
+    if (path.startsWith("/rest/v1/")) connection.setRequestProperty("Prefer", "return=minimal")
+    connection.doOutput = true
+    connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+    val code = connection.responseCode
+    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+    val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+    connection.disconnect()
+    if (code !in 200..299) throw Exception("HTTP $code: " + response.take(240))
+    return if (response.isBlank()) org.json.JSONObject() else org.json.JSONObject(response)
 }
