@@ -81,6 +81,15 @@ fun StoryClipApp() {
                         } }
                         item { SectionCard(panel, fg, "1 · Your story") {
                             OutlinedTextField(value = story, onValueChange = { story = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp), placeholder = { Text("अपनी कहानी यहाँ लिखें… / Write your story…") }, minLines = 5)
+                            OutlinedButton(onClick = {
+                                story = if (language == "Hindi") {
+                                    "एक छोटे से गाँव में आरव नाम का लड़का रहता था। उसका सपना था कि वह अपने गाँव के लिए एक शानदार पुस्तकालय बनाए। उसने दोस्तों को साथ जोड़ा और सबने मिलकर पुरानी किताबें इकट्ठी कीं। कुछ महीनों की मेहनत के बाद गाँव में सुंदर पुस्तकालय खुल गया। अब हर बच्चा वहाँ नई कहानियाँ पढ़ सकता था।"
+                                } else {
+                                    "In a small village lived a boy named Aarav. He dreamed of building a wonderful library for his village. He invited his friends and together they collected old books. After months of teamwork, the village library opened. Every child could now discover a new story."
+                                }
+                                scenes = story.split(Regex("(?<=[.!?।])\\\\s+|\\\\n+")).map { it.trim() }.filter { it.isNotBlank() }
+                                status = "Offline sample story inserted — edit it or replace it with your own"
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Insert free sample story") }
                             Button(onClick = {
                                 scenes = story.split(Regex("(?<=[.!?।])\\s+|\\n+")).map { it.trim() }.filter { it.isNotBlank() }
                                 status = if (scenes.isEmpty()) "पहले कहानी लिखें" else "Local scene split ready — AI story service is not connected"
