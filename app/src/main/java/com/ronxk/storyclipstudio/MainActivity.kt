@@ -1,6 +1,7 @@
 package com.ronxk.storyclipstudio
 
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,6 +46,10 @@ fun StoryClipApp() {
     var scenes by remember { mutableStateOf(listOf<String>()) }
     var status by remember { mutableStateOf("AI providers not connected") }
     var savedProjects by remember { mutableStateOf(LocalProjectStore.load(context)) }
+    val speechEngine = remember { TextToSpeech(context) { } }
+    DisposableEffect(speechEngine) {
+        onDispose { speechEngine.shutdown() }
+    }
     val dark = theme != "White"
     val bg = if (dark) Color(0xFF080B16) else Color(0xFFF5F7FB)
     val panel = if (dark) Color(0xFF141A2B) else Color.White
@@ -101,6 +108,21 @@ fun StoryClipApp() {
                         } }
                         item { SectionCard(panel, fg, "3 · Voice & video settings") {
                             Text("Narration", color = fg, fontWeight = FontWeight.SemiBold)
+                            Text("Voice preview uses the speech voices installed on your phone.", color = fg.copy(alpha = .65f), fontSize = 12.sp)
+                            OutlinedButton(onClick = {
+                                if (story.isBlank()) {
+                                    status = "पहले कहानी लिखें"
+                                } else {
+                                    val locale = if (language == "Hindi") Locale.forLanguageTag("hi-IN") else Locale.US
+                                    val result = speechEngine.setLanguage(locale)
+                                    if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                                        status = "इस फोन में चुनी हुई भाषा का Text-to-Speech voice उपलब्ध नहीं है"
+                                    } else {
+                                        speechEngine.speak(story, TextToSpeech.QUEUE_FLUSH, null, "ronxk-story-preview")
+                                        status = "फोन के installed voice से narration preview चल रहा है"
+                                    }
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Preview narration on this phone") }
                             listOf("Alpha - Hindi Woman", "Beta - Hindi Woman", "Omega - Hindi Man", "Psi - Hindi Man", "No narration").forEach { v ->
                                 Row(Modifier.fillMaxWidth().clickable { voice = v }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                                     RadioButton(selected = voice == v, onClick = { voice = v })
@@ -109,7 +131,7 @@ fun StoryClipApp() {
                             }
                             Text("Aspect ratio", color = fg, fontWeight = FontWeight.SemiBold)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("9:16", "16:9", "1:1").forEach { a -> FilterChip(selected = aspect == a, onClick = { aspect = a }, label = { Text(a) }) } }
-                            Text("720p / 1080p export: available after video renderer integration", color = fg.copy(alpha = .65f), fontSize = 12.sp)
+                            Text("720p / 1080p MP4 export: not available until video renderer is connected", color = fg.copy(alpha = .65f), fontSize = 12.sp)
                         } }
                         if (scenes.isNotEmpty()) {
                             item { Text("Editable scenes", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
