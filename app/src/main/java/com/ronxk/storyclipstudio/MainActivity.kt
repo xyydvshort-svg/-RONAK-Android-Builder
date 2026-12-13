@@ -87,7 +87,7 @@ fun StoryClipApp() {
                                 } else {
                                     "In a small village lived a boy named Aarav. He dreamed of building a wonderful library for his village. He invited his friends and together they collected old books. After months of teamwork, the village library opened. Every child could now discover a new story."
                                 }
-                                scenes = story.split(Regex("(?<=[.!?।])\\\\s+|\\\\n+")).map { it.trim() }.filter { it.isNotBlank() }
+                                scenes = story.split(Regex("(?<=[.!?।])\\s+|\\n+")).map { it.trim() }.filter { it.isNotBlank() }
                                 status = "Offline sample story inserted — edit it or replace it with your own"
                             }, modifier = Modifier.fillMaxWidth()) { Text("Insert free sample story") }
                             Button(onClick = {
